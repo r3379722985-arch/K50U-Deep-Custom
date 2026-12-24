@@ -1,0 +1,85 @@
+#!/bin/sh
+# K50U 深度定制 v4.0.0 综合自检与脱敏红线回归测试
+set -u
+cd "$(dirname "$0")/.." || exit 1
+
+fail=0
+pass() { echo "✅ $1"; }
+err() { echo "❌ $1"; fail=1; }
+
+# 1. Shell 语法检查与零 CRLF 校验
+for f in customize.sh post-fs-data.sh service.sh action.sh uninstall.sh scripts/charge_lib.sh scripts/deep_opt.sh scripts/toolbox.sh tests/test_k50u_chgd.sh tests/test_tz_export.sh; do
+  [ -f "$f" ] || { err "缺失文件: $f"; continue; }
+  if sh -n "$f"; then
+    pass "sh -n $f"
+  else
+    err "语法错误: $f"
+  fi
+  if grep -q "$(printf '\r')" "$f"; then
+    err "检测到 CRLF 换行符: $f"
+  fi
+done
+
+# 2. 架构红线校验
+if [ -d "system/media" ]; then
+  err "红线违规: system/media 目录不得存在（必须走 system/product/media）"
+else
+  pass "system/media 目录检查通过"
+fi
+
+if grep -rn "advanced_visual_release=3" . --exclude-dir=.git --exclude-dir=.github --exclude-dir=tests; then
+  err "红线违规: 检测到视觉档位降级"
+else
+  pass "视觉档位红线检查通过"
+fi
+
+if grep -q "k50u_export_tz" service.sh; then
+  pass "service.sh 包含 musl TZ 导出"
+else
+  err "service.sh 缺少 k50u_export_tz"
+fi
+
+# 3. 开源脱敏红线校验（杜绝个人 Token / UUID / 私有包名 / 伪装属性泄露）
+for pat in "online_preset_client_token" "online_preset_client_id" "bf0ccd791d6c79d8" "3ee2dfdc-0468" "30e88023-1be7-4c99" "com\.deepseek\.harness" "STOCK_VB" "oh_my_keymint" "box_for_root" "hma_oss_zygisk"; do
+  if grep -rnE "$pat" . --exclude-dir=.git --exclude-dir=.github --exclude-dir=tests; then
+    err "脱敏红线命中敏感字段: $pat"
+  fi
+done
+pass "开源脱敏红线扫描通过"
+
+# 4. 校验 HyperLight 预设 JSON 与 update.json 合法性
+if command -v python3 >/dev/null 2>&1; then
+  python3 - <<'PY' || fail=1
+import json, sys
+with open("presets/hyperlight-crystal-clear.json", "r", encoding="utf-8") as f:
+    d = json.load(f)
+assert d.get("name") == "清透水晶", "preset name mismatch"
+assert isinstance(d.get("params"), dict) and len(d["params"]) == 51, f"expected 51 params, got {len(d.get('params', {}))}"
+with open("update.json", "r", encoding="utf-8") as f:
+    u = json.load(f)
+assert u.get("version") and u.get("zipUrl"), "update.json missing fields"
+print("✅ presets/hyperlight-crystal-clear.json (51 params) & update.json JSON 校验通过")
+PY
+fi
+
+# 5. deep_opt.sh 参数与 keep 幂等性测试
+TMP=$(mktemp -d) || exit 1
+trap 'rm -rf "$TMP"' EXIT
+out=$(K50U_CONF_DIR="$TMP" sh scripts/deep_opt.sh apply_zram keep)
+case "$out" in
+  OK:*) pass "deep_opt.sh apply_zram keep 返回正常" ;;
+  *) err "deep_opt.sh apply_zram keep 异常: $out" ;;
+esac
+
+if K50U_CONF_DIR="$TMP" sh scripts/deep_opt.sh apply_zram invalid_val >/dev/null 2>&1; then
+  err "deep_opt.sh 未拒绝非法 ZRAM 参数"
+else
+  pass "deep_opt.sh 正确拒绝非法 ZRAM 参数"
+fi
+
+if [ "$fail" -eq 0 ]; then
+  echo "🎉 K50U 深度定制综合回归与脱敏审计全部通过"
+else
+  echo "❌ 存在失败项，请检查上方输出"
+fi
+exit "$fail"

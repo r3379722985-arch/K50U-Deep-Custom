@@ -1,0 +1,7 @@
+id=k50u_deep_custom
+name=K50U 深度定制 · 控充与 HyperOS 终极调优套件
+version=v4.0.0
+versionCode=60
+author=紫夜 (Custom-K50U)
+description=【K50U 深度定制 v4.0.0 整合开源版】整合纯 C11 事件驱动控充与 PI 恒温闭环守护 (k50u_chgd) + 4GB LZ4 ZRAM 安全收敛 + VM/UFS 3.1 调优 + HyperOS logd 25 项精准降噪 + 零常驻开机一次性 Doze 白名单治理 + 全局 120Hz/果味美化 + 毛玻璃 WebUI。默认零侵入，双重避让 Frosty/YH_hosts，配套 HyperLight「清透水晶」预设。
+updateJson=https://raw.githubusercontent.com/r3379722985-arch/K50U-Deep-Custom/main/update.json

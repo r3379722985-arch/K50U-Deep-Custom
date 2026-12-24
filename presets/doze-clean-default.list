@@ -1,0 +1,9 @@
+# K50U 深度定制 · 零常驻 Doze 白名单治理默认清单
+# 路径：/data/adb/k50u_deep_custom/doze_clean.list
+# 说明：开机解锁后 25 秒一次性将这些包移出 deviceidle whitelist 并设为 restricted 待机桶，
+#       随后脚本立即退出（0 常驻内存与后台唤醒）。可在 WebUI 中可视化勾选修改。
+
+com.tencent.mobileqq
+com.taobao.taobao
+com.miui.analytics
+com.xiaomi.market

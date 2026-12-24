@@ -1,0 +1,93 @@
+name: Build, Test & Release K50U-Deep-Custom
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deep-opt, shell syntax & sanitization redline audit
+        run: |
+          bash tests/test_deep_opt.sh
+
+      - name: TZ export regression (musl static binary / sleep window)
+        run: |
+          bash tests/test_tz_export.sh
+
+      - name: Build host binary & run C daemon regression suite (O2 + ASan/UBSan)
+        run: |
+          mkdir -p build
+          DV="$(awk -F= '/^version=/{print $2}' module.prop | tr -d '\r' | sed 's/^v//')"
+          DEF="-DDAEMON_VERSION=\"$DV\""
+          echo "daemon version injected: $DV"
+          gcc $DEF -O2 -Wall -Wextra -Werror -Wformat-truncation=2 -std=c11 -o build/k50u_chgd_host native/k50u_chgd.c
+          [ "$(./build/k50u_chgd_host --version)" = "k50u_chgd $DV" ] || { echo "❌ DAEMON_VERSION 与 module.prop 不一致"; exit 1; }
+          bash tests/test_k50u_chgd.sh build/k50u_chgd_host
+          gcc $DEF -O1 -g -Wall -Wextra -Werror -Wformat-truncation=2 -std=c11 -fsanitize=address,undefined -o build/k50u_chgd_asan native/k50u_chgd.c
+          bash tests/test_k50u_chgd.sh build/k50u_chgd_asan
+
+      - name: Install Zig (bundled musl cross toolchain)
+        run: |
+          curl -fSL --retry 3 --connect-timeout 15 --max-time 300 \
+            https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz -o /tmp/zig.tar.xz
+          tar -xJf /tmp/zig.tar.xz -C /tmp
+          ZIGDIR="$(ls -d /tmp/zig-*/ | head -1)"
+          echo "${ZIGDIR}" >> "$GITHUB_PATH"
+          "${ZIGDIR}zig" version
+
+      - name: Cross-compile static aarch64 binary (bin/k50u_chgd)
+        run: |
+          mkdir -p bin
+          DV="$(awk -F= '/^version=/{print $2}' module.prop | tr -d '\r' | sed 's/^v//')"
+          DEF="-DDAEMON_VERSION=\"$DV\""
+          echo "daemon version injected: $DV"
+          zig cc $DEF -target aarch64-linux-musl -O2 -static -s -std=c11 -Wall -Wextra -Werror \
+            -fno-asynchronous-unwind-tables -Wl,--gc-sections \
+            -o bin/k50u_chgd native/k50u_chgd.c
+          chmod 0755 bin/k50u_chgd
+          file bin/k50u_chgd | tee /tmp/elf_info.txt
+          grep -q "ARM aarch64" /tmp/elf_info.txt
+          grep -q "statically linked" /tmp/elf_info.txt
+          ls -lh bin/k50u_chgd
+
+      - name: Package KernelSU / Magisk Module ZIP
+        id: pkg
+        run: |
+          VER=$(awk -F= '/^version=/{print $2}' module.prop | tr -d '\r\n')
+          ZIP="K50U_Deep_Custom_${VER}_release.zip"
+          zip -r9 "$ZIP" \
+            module.prop customize.sh post-fs-data.sh service.sh action.sh uninstall.sh \
+            bin/k50u_chgd scripts/ webroot/ assets/ audio_pack/ presets/ LICENSE NOTICE.md
+          grep -q '^updateJson=' module.prop || { echo "❌ module.prop missing updateJson"; exit 1; }
+          grep -q "$ZIP" update.json || { echo "❌ update.json zipUrl mismatch with $ZIP"; exit 1; }
+          sha256sum "$ZIP" > "${ZIP}.sha256"
+          echo "zip=$ZIP" >> "$GITHUB_OUTPUT"
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: k50u-deep-custom-${{ steps.pkg.outputs.ver }}
+          path: |
+            ${{ steps.pkg.outputs.zip }}
+            ${{ steps.pkg.outputs.zip }}.sha256
+
+      - name: Publish GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ${{ steps.pkg.outputs.zip }}
+            ${{ steps.pkg.outputs.zip }}.sha256
+          generate_release_notes: true
