@@ -34,11 +34,12 @@ probe_slow_charge_node >/dev/null 2>&1
 
 if [ -f "$CONF_FILE" ]; then
   . "$CONF_FILE"
-  # Deep Custom v4.0 engines (each gated by explicit user switch, zero-intrusion by default)
+  # Deep Custom v4.1 engines (each gated by explicit user switch, zero-intrusion by default)
   [ -n "$ZRAM_MODE" ] && [ "$ZRAM_MODE" != "keep" ] && (sh "$DEEP_OPT" apply_zram "$ZRAM_MODE" boot >/dev/null 2>&1) &
   [ "$VM_UFS_TUNE" = "1" ] && sh "$DEEP_OPT" apply_vm_ufs 1 >/dev/null 2>&1
   [ "$LOGD_NOISE_FILTER" = "1" ] && sh "$DEEP_OPT" apply_logd_filter 1 >/dev/null 2>&1
   [ "$DOZE_CLEAN_ENABLE" = "1" ] && (sh "$DEEP_OPT" run_doze_clean_boot >/dev/null 2>&1) &
+  [ "$IOSEMOJI_SYNC" = "1" ] && (sh "$DEEP_OPT" sync_iosemoji_boot >/dev/null 2>&1) &
 
   [ -n "$REFRESH_MODE" ] && [ "$REFRESH_MODE" != "keep" ] && sh "$TOOLBOX" set_refresh "$REFRESH_MODE" >/dev/null 2>&1
   [ -n "$ANIM_SCALE" ] && [ "$ANIM_SCALE" != "keep" ] && sh "$TOOLBOX" set_anim "$ANIM_SCALE" >/dev/null 2>&1

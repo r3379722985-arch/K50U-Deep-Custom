@@ -1,6 +1,6 @@
 #!/system/bin/sh
 ui_print "*************************************************"
-ui_print "  💎 K50U 深度定制 v4.0.0 · 终极整合开源套件"
+ui_print "  💎 K50U 深度定制 v4.1.0 · 终极整合开源套件"
 ui_print "  C11 控充 + 4GB LZ4 ZRAM + VM/UFS + Doze + 美化 "
 ui_print "*************************************************"
 
@@ -31,7 +31,7 @@ if [ ! -f "$CONF_FILE" ] && [ -d "$LEGACY_CONF_DIR" ]; then
   ui_print "- 已从旧版 apple_k50u_toolbox 无损迁移持久化配置与自定义素材"
 fi
 
-DEFAULTS="BOOTANIM_ENABLE=1 CHARGE_LIMIT=0 CHARGE_BACKEND=auto THERMAL_GUARD=0 THERMAL_BYPASS_TEMP=0 GAME_BYPASS=0 BYPASS_FORCE=0 BYPASS_NOTIFY=0 SLOW_CHARGE_MA=0 OVERRIDE_FULL=0 ACTION_MODE=lock LOW_BAT_GUARD=0 BOOTFIX_ENABLE=1 REFRESH_MODE=keep ANIM_SCALE=keep HAPTIC_MODE=keep IOS_SOUND=1 CUSTOM_EMOJI=0 HYPER_BLUR=0 TCP_CC=keep TCP_TUNE=0 IO_SCHED=keep WIFI_NOSLEEP=0 DNS_MODE=keep DOZE_MODE=keep LOGD_SILENCE=0 WQ_POWER_EFF=0 TELEMETRY_KILL=0 GMS_DOZE=0 ADBLOCK_HOSTS=0 STEP_THERMAL_LIMIT=0 THERMAL_TARGET_TEMP=0 SLEEP_CHARGE_WIN=off ZRAM_MODE=keep VM_UFS_TUNE=0 LOGD_NOISE_FILTER=0 DOZE_CLEAN_ENABLE=0"
+DEFAULTS="BOOTANIM_ENABLE=1 CHARGE_LIMIT=0 CHARGE_BACKEND=auto THERMAL_GUARD=0 THERMAL_BYPASS_TEMP=0 GAME_BYPASS=0 BYPASS_FORCE=0 BYPASS_NOTIFY=0 SLOW_CHARGE_MA=0 OVERRIDE_FULL=0 ACTION_MODE=lock LOW_BAT_GUARD=0 BOOTFIX_ENABLE=1 REFRESH_MODE=keep ANIM_SCALE=keep HAPTIC_MODE=keep IOS_SOUND=1 CUSTOM_EMOJI=0 HYPER_BLUR=0 TCP_CC=keep TCP_TUNE=0 IO_SCHED=keep WIFI_NOSLEEP=0 DNS_MODE=keep DOZE_MODE=keep LOGD_SILENCE=0 WQ_POWER_EFF=0 TELEMETRY_KILL=0 GMS_DOZE=0 ADBLOCK_HOSTS=0 STEP_THERMAL_LIMIT=0 THERMAL_TARGET_TEMP=0 SLEEP_CHARGE_WIN=off ZRAM_MODE=keep VM_UFS_TUNE=0 LOGD_NOISE_FILTER=0 DOZE_CLEAN_ENABLE=0 IOSEMOJI_SYNC=0"
 
 DEV_CODE=$(getprop ro.product.device 2>/dev/null)
 [ -z "$DEV_CODE" ] && DEV_CODE=$(getprop ro.product.vendor.device 2>/dev/null)
@@ -53,7 +53,7 @@ if [ ! -f "$CONF_FILE" ]; then
     ui_print "⚠️ 检测到当前设备为 ${DEV_CODE:-unknown}（非 K50U diting）"
     ui_print "- 为防 1220×2712 开机动画比例异常，已自动关闭内置动画挂载（可在 WebUI 手动开启）"
   fi
-  ui_print "- 已初始化 v4.0.0 零侵入默认配置（可在 WebUI 一键套用「深度定制」方案）"
+  ui_print "- 已初始化 v4.1.0 零侵入默认配置（可在 WebUI 一键套用「深度定制」方案）"
 else
   _had_tt=0
   grep -q "^THERMAL_TARGET_TEMP=" "$CONF_FILE" && _had_tt=1
@@ -71,7 +71,7 @@ else
       rm -f "$_ctmp" 2>/dev/null
     fi
   fi
-  ui_print "- 已保留现有配置并平滑升级至 v4.0.0"
+  ui_print "- 已保留现有配置并平滑升级至 v4.1.0"
 fi
 
 if [ ! -f "$GAME_PKGS_FILE" ]; then
@@ -173,9 +173,14 @@ for legacy in apple_k50u_toolbox zram_tune apple_ios_bootanim_k50u zz_bootanim z
     ui_print "⚠️ 提示：检测到旧模块 $legacy 仍启用，建议在重启前停用（WebUI 支持一键停用）"
   fi
 done
+for lsvc in 30-doze-clean.sh 40-iosemoji-sync.sh; do
+  if [ -f "/data/adb/service.d/$lsvc" ]; then
+    ui_print "⚠️ 提示：检测到旧独立脚本 service.d/$lsvc，本模块 v4.1.0 已整合吸收，可在 WebUI 一键归档停用"
+  fi
+done
 
 set_perm_recursive "$MODPATH" 0 0 0755 0644
 chmod 0755 "$MODPATH/post-fs-data.sh" "$MODPATH/service.sh" "$MODPATH/action.sh" "$MODPATH/uninstall.sh" "$MODPATH/scripts/toolbox.sh" "$MODPATH/scripts/charge_lib.sh" "$MODPATH/scripts/deep_opt.sh"
 [ -f "$MODPATH/bin/k50u_chgd" ] && chmod 0755 "$MODPATH/bin/k50u_chgd"
 [ -d "$MODPATH/system" ] && chcon -R u:object_r:system_file:s0 "$MODPATH/system" 2>/dev/null
-ui_print "✅ K50U 深度定制 v4.0.0 安装完成！重启后在 WebUI 中按需开启或一键套用方案。"
+ui_print "✅ K50U 深度定制 v4.1.0 安装完成！重启后在 WebUI 中按需开启或一键套用方案。"

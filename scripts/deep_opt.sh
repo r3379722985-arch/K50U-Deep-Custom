@@ -10,7 +10,7 @@ DOZE_LOG="$CONF_DIR/doze_clean.log"
 ZRAM_DEV="/dev/block/zram0"
 TARGET_ZRAM_BYTES=4294967296
 
-# 25 个 HyperOS / 高通实测高频刷屏 Tag（仅降噪，完整保留崩溃与致命错误日志）
+# 26 个 HyperOS / 高通实测高频刷屏 Tag（仅降噪，完整保留崩溃与致命错误日志）
 NOISY_LOG_TAGS="
 stats_log:I
 ndroid.systemui:F
@@ -25,6 +25,7 @@ NotificationHeaderExpandController:W
 AlertCoordinator:W
 OomAdjuster:E
 MI-SF:W
+SurfaceFlinger:W
 SchedBoostThread:W
 SchedBoostAffinity:W
 QcomSchedBoost:W
@@ -222,7 +223,7 @@ run_doze_clean() {
 }
 
 run_doze_clean_boot() {
-  # 零常驻架构：等待启动完成 + CE 存储解锁 + PowerKeeper 同步 25s 后一次性执行，随后直接退出
+  # 零常驻架构：等待启动完成 + CE 存储解锁后执行二段式补刀（25s + 90s，压制 PowerKeeper 晚回写），随后直接退出
   _i=0
   while [ "$(getprop sys.boot_completed 2>/dev/null)" != "1" ] && [ "$_i" -lt 90 ]; do
     sleep 2; _i=$((_i + 1))
@@ -232,6 +233,8 @@ run_doze_clean_boot() {
     sleep 3; _j=$((_j + 1))
   done
   sleep 25
+  run_doze_clean >/dev/null 2>&1
+  sleep 90
   run_doze_clean >/dev/null 2>&1
   exit 0
 }
@@ -248,6 +251,73 @@ restore_doze_clean() {
   echo "OK: 已恢复 Doze 治理名单内应用的待机桶状态"
 }
 
+_iosemoji_bool_val() {
+  _cfg="$1"; _key="$2"; _def="$3"
+  _v=$(grep "name=\"$_key\"" "$_cfg" 2>/dev/null | sed -n 's/.*value="\([^"]*\)".*/\1/p' | head -n 1)
+  case "$_v" in
+    true|false) echo "$_v" ;;
+    *) echo "$_def" ;;
+  esac
+}
+
+_iosemoji_str_val() {
+  _cfg="$1"; _key="$2"; _def="$3"
+  _v=$(grep "name=\"$_key\"" "$_cfg" 2>/dev/null | sed -n 's/.*>\([^<]*\)<.*/\1/p' | head -n 1)
+  [ -n "$_v" ] && echo "$_v" || echo "$_def"
+}
+
+sync_iosemoji() {
+  _cfg="${IOSEMOJI_CFG_PATH:-/data/user/0/com.chiron.iosemoji/shared_prefs/chiron_config.xml}"
+  if [ ! -r "$_cfg" ]; then
+    echo "SKIP: 未检测到 AppleInputForSogou 配置 ($_cfg)"
+    return 0
+  fi
+  if ! command -v am >/dev/null 2>&1; then
+    echo "SKIP: 当前环境无 am 命令"
+    return 0
+  fi
+  am broadcast -a com.chiron.iosemoji.action.CFG -p com.sohu.inputmethod.sogou.xiaomi \
+    --ez master_enabled "$(_iosemoji_bool_val "$_cfg" master_enabled true)" \
+    --ez theme_skin_enabled "$(_iosemoji_bool_val "$_cfg" theme_skin_enabled true)" \
+    --ez edge_highlight_enabled "$(_iosemoji_bool_val "$_cfg" edge_highlight_enabled true)" \
+    --ez liquid_glass_enabled "$(_iosemoji_bool_val "$_cfg" liquid_glass_enabled true)" \
+    --ez hyper_blur_enabled "$(_iosemoji_bool_val "$_cfg" hyper_blur_enabled true)" \
+    --ez asset_skin_enabled "$(_iosemoji_bool_val "$_cfg" asset_skin_enabled false)" \
+    --ez miui_bottom_bar_enabled "$(_iosemoji_bool_val "$_cfg" miui_bottom_bar_enabled true)" \
+    --ez asset_skin_images_enabled "$(_iosemoji_bool_val "$_cfg" asset_skin_images_enabled false)" \
+    --ez emoji_group_filter_enabled "$(_iosemoji_bool_val "$_cfg" emoji_group_filter_enabled true)" \
+    --ez emoji_swipe_enabled "$(_iosemoji_bool_val "$_cfg" emoji_swipe_enabled true)" \
+    --ez logo_trigger_enabled "$(_iosemoji_bool_val "$_cfg" logo_trigger_enabled true)" \
+    --ez candidate_probe_enabled "$(_iosemoji_bool_val "$_cfg" candidate_probe_enabled false)" \
+    --ez diagnostics_enabled "$(_iosemoji_bool_val "$_cfg" diagnostics_enabled false)" \
+    --es skin_preset "$(_iosemoji_str_val "$_cfg" skin_preset ios)" \
+    --es monet_seed "$(_iosemoji_str_val "$_cfg" monet_seed auto)" </dev/null >/dev/null 2>&1
+  echo "OK: 已同步 AppleInputForSogou 配置至搜狗输入法小米版"
+  return 0
+}
+
+sync_iosemoji_boot() {
+  # 零常驻架构：仅在检测到已安装 com.chiron.iosemoji 时等待搜狗进程就绪并广播一次即退出
+  _i=0
+  while [ "$(getprop sys.boot_completed 2>/dev/null)" != "1" ] && [ "$_i" -lt 90 ]; do
+    sleep 2; _i=$((_i + 1))
+  done
+  _cfg="${IOSEMOJI_CFG_PATH:-/data/user/0/com.chiron.iosemoji/shared_prefs/chiron_config.xml}"
+  _j=0
+  while [ ! -r "$_cfg" ] && [ "$_j" -lt 150 ]; do
+    sleep 2; _j=$((_j + 1))
+  done
+  [ -r "$_cfg" ] || exit 0
+  _k=0
+  while [ -z "$(pidof com.sohu.inputmethod.sogou.xiaomi 2>/dev/null)" ] && [ "$_k" -lt 60 ]; do
+    sleep 2; _k=$((_k + 1))
+  done
+  [ -n "$(pidof com.sohu.inputmethod.sogou.xiaomi 2>/dev/null)" ] || exit 0
+  sleep 2
+  sync_iosemoji >/dev/null 2>&1
+  exit 0
+}
+
 case "$1" in
   apply_zram) apply_zram "$2" "$3" ;;
   apply_vm_ufs) apply_vm_ufs "$2" ;;
@@ -255,7 +325,9 @@ case "$1" in
   run_doze_clean) run_doze_clean ;;
   run_doze_clean_boot) run_doze_clean_boot ;;
   restore_doze_clean) restore_doze_clean ;;
+  sync_iosemoji) sync_iosemoji ;;
+  sync_iosemoji_boot) sync_iosemoji_boot ;;
   *)
-    echo "Usage: deep_opt.sh {apply_zram|apply_vm_ufs|apply_logd_filter|run_doze_clean|run_doze_clean_boot|restore_doze_clean}" >&2
+    echo "Usage: deep_opt.sh {apply_zram|apply_vm_ufs|apply_logd_filter|run_doze_clean|run_doze_clean_boot|restore_doze_clean|sync_iosemoji|sync_iosemoji_boot}" >&2
     exit 1 ;;
 esac

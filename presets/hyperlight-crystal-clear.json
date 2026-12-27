@@ -7,12 +7,17 @@
   "recommendedCompanionSettings": {
     "control_center_icon_color_mode": "2 (跟随系统：浅色深图标 / 深色白图标)",
     "force_soft_glass_under_theme": true,
+    "enable_soft_glass_material": false,
+    "gesture_line_material": "none",
+    "rust_dock_enabled": false,
     "volume_bar_optimize_enabled": true,
     "lockscreen_notification_center_enabled": true,
     "lockscreen_notification_center_background_blur_radius": 15,
     "notes": [
       "控制中心未启用图标颜色模式请设为「跟随系统」，浅色白底背景也清晰。",
       "第三方主题若未生效，请开启「第三方主题下强制启用柔光玻璃」。",
+      "小横条材质建议设为 none（关闭材质渲染），避免与系统导航栏窗口 VRI-NavigationBar0 冲突。",
+      "HyperOS 4 实测内置 Dock 栏（rust_dock_enabled）不生效，建议保持关闭。",
       "背景清晰度可按喜好微调 global_blur_radius (0-30)；开启锁屏通知中心一体建议下拉背景模糊同步调至 15 左右。"
     ]
   },

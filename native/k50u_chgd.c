@@ -1,5 +1,5 @@
 /*
- * K50U 深度定制 (K50U-Deep-Custom) Native Event-Driven Charging Daemon (k50u_chgd) v4.0.0
+ * K50U 深度定制 (K50U-Deep-Custom) Native Event-Driven Charging Daemon (k50u_chgd) v4.1.0
  * Target: Redmi K50 Ultra (diting / SM8475 / qcom-battery), aarch64-linux-musl static
  *
  * Architecture:

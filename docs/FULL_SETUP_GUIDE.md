@@ -18,15 +18,16 @@
 
 ## 二、核心性能与续航调优（本模块）
 
-1. 刷入最新 Release 的 **`K50U_Deep_Custom_v4.0.0_release.zip`** 并重启。
-2. 如果之前装过旧版 `apple_k50u_toolbox` 或独立的 `zram_tune`，进入 WebUI 后点击顶部黄色横幅的 **「一键停用」**，避免重复执行。
+1. 刷入最新 Release 的 **`K50U_Deep_Custom_v4.1.0_release.zip`** 并重启。
+2. 如果之前装过旧版 `apple_k50u_toolbox`、`zram_tune` 或独立的 `service.d/30-doze-clean.sh`、`service.d/40-iosemoji-sync.sh`，进入 WebUI 后点击顶部黄色横幅的 **「一键停用」**（独立脚本会自动归档至 `/data/adb/k50u_deep_custom/legacy_service_d_bak/`），避免重复执行。
 3. 点击 WebUI 顶部的 **「💎 深度定制」** 一键应用全套主力机调校：
    - **ZRAM**：收敛为 **4GB LZ4** + `swappiness=10` + `page-cluster=0`（避免原厂大 ZRAM 反复压缩拖慢前台，同时留足后台与本地大模型运行缓冲）
    - **VM / UFS 3.1**：`read_ahead_kb=128` + `vfs_cache_pressure=80` + 平滑脏页与水位线参数
-   - **`logd` 精准降噪**：压制 25 个高频刷屏系统 Tag，降低后台 I/O 唤醒，同时保留完整崩溃日志
-   - **零常驻 Doze 治理**：开机解锁后延迟 25 秒一次性清理白名单高耗电应用并设 `restricted`，执行完自动退出，可在 WebUI「名单」中自由增删
+   - **`logd` 26 项精准降噪**：压制含 `SurfaceFlinger:W` 在内的 26 个高频刷屏系统 Tag，降低后台 I/O 唤醒，同时保留完整崩溃日志
+   - **零常驻二段式 Doze 治理**：开机解锁后延迟 **25 秒 + 90 秒** 两轮补刀清理白名单高耗电应用并设 `restricted`（压制 PowerKeeper 晚回写），执行完自动退出，可在 WebUI「名单」中自由增删
+   - **AppleInputForSogou 开机同步**：检测到安装 `com.chiron.iosemoji` 且搜狗进程就绪后一次性广播同步配置并退出，未安装则零开销跳过
    - **控充恒温**：C11 纯事件驱动守护，拔线 0 轮询；PI 38℃ 恒温闭环 + 23:00–06:30 睡眠慢充 + 42℃ 紧急停充 + 低电量 ≤20% 护航
-   - **显示与遥测**：锁定全局 120Hz + `0.75x` 动画阻尼 + 关闭 MIUI 遥测/Wi-Fi与BLE常驻扫描 + Systemless 轻量去广告 Hosts
+   - **显示与遥测**：锁定全局 120Hz（同步 `system/secure user_refresh_rate`、`secure miui_refresh_rate` 与 `is_smart_fps=0`）+ `0.75x` 动画阻尼 + 关闭 MIUI 遥测/Wi-Fi与BLE常驻扫描 + Systemless 轻量去广告 Hosts
 
 ---
 
@@ -50,27 +51,55 @@ DISABLE_BACKGROUND=1
 - 配套使用同作者开源项目：**[`HyperOS-iOS26-LiquidGlass`](https://github.com/r3379722985-arch/HyperOS-iOS26-LiquidGlass)**
   - 含 633 款融合图标 + 静态 RRO（灵动岛胶囊 / 控制中心 / 状态栏 37 枚）+ GitHub Actions 云端一键出包。
 
-### 2. HyperLight「清透水晶」液态玻璃参数
-在 Vector 中启用 `HyperLight` 后，参考 [`presets/hyperlight-crystal-clear.json`](../presets/hyperlight-crystal-clear.json) 导入或对照配置「**清透水晶**」（51 项参数，作者：紫夜），并务必核对以下 4 项配套设置：
+### 2. HyperLight「清透水晶」液态玻璃参数（实测 `v1.2.6(API-102)-LiquidGlass`）
+在 Vector 中启用 `HyperLight` 后，参考 [`presets/hyperlight-crystal-clear.json`](../presets/hyperlight-crystal-clear.json) 导入或对照配置「**清透水晶**」（51 项参数，作者：紫夜），并务必核对以下配套设置：
 
 1. **控制中心未启用图标颜色模式**：设为 **「跟随系统」**（`control_center_icon_color=2`，浅色白底自动深图标、深色壁纸自动白图标，杜绝白底看不清）。
-2. **第三方主题下强制启用柔光玻璃**：开启（`force_soft_glass_under_theme=true`）。
-3. **全局背景模糊度**：推荐 `10`（可按个人喜好在 `0–30` 微调，追求高通透不发闷）。
-4. **锁屏通知中心一体**（可选）：若开启，建议同步将下拉背景模糊度调至 `15` 左右以保持通透层次。
+2. **第三方主题下强制启用柔光玻璃**：开启（`force_soft_glass_under_theme=true`），但全局保持液态玻璃路线（`enable_soft_glass_material=false`）。
+3. **小横条材质 & Dock 避坑**：小横条材质设为 **`none`**（`gesture_line_material="none"`，避免与 `VRI-NavigationBar0` 窗口渲染打架）；HyperOS 4 实测内置 Dock（`rust_dock_enabled`）不生效，保持 `false` 即可。
+4. **全局背景模糊度**：推荐 `10`（可按个人喜好在 `0–30` 微调，追求高通透不发闷）。
+5. **锁屏通知中心一体**（可选）：若开启，建议同步将下拉背景模糊度调至 `15` 左右以保持通透层次；音量条优化开启（`volume_bar_optimize_enabled=true`）。
 
-### 3. 仿 iOS 灵动岛与实用 Vector 模块生态
-- **[`HyperIsland-iOS`](https://github.com/r3379722985-arch/HyperIsland-iOS)**（同作者开源分支，GPL-3.0）：
-  - 内置「纯黑灵动岛 / 液态玻璃」一键预设、`0~1.5` 平滑连续曲率圆角、双内容常驻岛（时间 + 自适应电量环）、热点岛（连接数 + 热点独立接口网速/流量，息屏 0 轮询）、纯净零遥测。
-  - 注意：卸载重装模块后需核对 `settings get system MILLET_NO_RESTRICT_APP` 保活白名单与 Vector 9 项标准作用域。
-- **控制中心、设置与相机交互增强**：
-  - `iLayoutSettings`（仿 iOS 设置首页卡片分组布局）、`LiftArc`（相机与控制细节解锁）、`HyperRoundCorners`（屏幕圆角曲线贴合）。
-- **本地 AI 通知摘要与安装器增强（仅主空间 User 0 启用）**：
-  - **`HyperDigest` + 本地 `Qwen3.5-2B-MNN`**：端侧离线通知 AI 摘要，推荐关闭常驻加载模型（`always_load_model=false`），按需推理不占常驻运存。
-  - **`InstallerX-Revived`**：接管系统默认安装器，若已全局关闭预测性返回手势（`predictive_back_gesture=0`），建议将其动画也设为 `"none"` 保持统一。
-  - **`hyperOSNotImportant`**：澎湃不重要通知智能收纳。
+### 3. 仿 iOS 灵动岛与实用 Vector / KSU 模块生态
+- **[`HyperIsland-iOS`](https://github.com/r3379722985-arch/HyperIsland-iOS)（同作者开源分支，推荐 `v3.3.9-ios.7+`，GPL-3.0）**：
+  - **`v3.3.9-ios.7` 核心修复**：协调 HyperOS 4 `SoftGlassController` 与 `Os4LiquidGlassBackdrop` 的 `PassWindowBlur` 租约并延长过渡保持窗口至 `1500ms`，彻底根治返回手势/页面切换时灵动岛闪屏；修正液态玻璃着色器 Alpha 反预乘发白与背光双白边问题；内置预设默认关闭 Duo 双内容常驻岛（避免与左右状态栏时间和电量重复）。
+  - **日常外观选型建议**：OLED 挖孔屏日常推荐 **「纯黑 `#000000` + `subtle_light` 细微描边（`width=8, alpha=28`）」**（在浅色 App 顶栏下完美隐藏前置物理挖孔，最贴近原生 iOS 灵动岛）；喜欢玻璃质感可切「烟熏暗色液态玻璃」。
+  - **卸载重装必查**：重装后务必核对 `MILLET_NO_RESTRICT_APP` 墓碑保活白名单与下方 Vector 9 项标准作用域。
+- **系统细节与相机解锁 — `HyperTweak`（实测 `v1.9.3-fix`）**：
+  - **相机解锁**：开启徕卡风格/水印（`leica`）、超清画质、全快门音、智能构图、内容凭证、自拍设置。
+  - **控制中心与状态栏净化**：隐藏 VoLTE / VoWiFi / Wi-Fi 与蜂窝上下行小箭头、设备中心单行显示、隐藏安全中心底栏、亮度/音量滑块显示百分比、应用独立音量、蜂窝详情 5G 开关、悬浮底栏、媒体卡片滑动、锁屏充电详情。
+  - **返回手势一致**：预测性返回风格设为 `0`（关闭）。
+- **锁屏交互与圆角 — `LiftArc`（`v1.0.26`）+ `HyperRoundCorners`（`v0.3.4`）+ `iLayoutSettings`（`v1.2`）**：
+  - `LiftArc` 推荐参数：`show_handle=true`、`handle_wide=true`、`parallax=true`、`flick_unlock=true`（`flick_velocity=1100`、`unlock_ms=320`）、`arc_enabled=true`、`arc_dim=true`（`dim_strength=0.5`）、`top_right_handle=true`，关闭 `glass_live=false` / `blur_enabled=false` 以避免锁屏额外渲染负担。
+  - `HyperRoundCorners`（KSU 模块）：提供 G2 连续曲率屏幕圆角与柔和胶囊贴合。
+  - `iLayoutSettings`：仿 iOS 设置首页卡片分组布局。
+- **端侧离线 AI 通知摘要与通知/安装增强（仅主空间 User 0 启用）**：
+  - **`HyperDigest`（实测 `v2.8.5`）+ 本地 `Qwen3.5-2B-MNN`**：端侧离线通知 AI 摘要，推荐引擎 `MNN` + **`Vulkan` GPU 后端**、关闭常驻加载（`always_load_model=false`，按需推理不占常驻运存）、亮屏摘要与分组聚合开启（`recap_min_length=50`、`wait_seconds=15`、`notification_threshold=2`），并将其加入 `MILLET_NO_RESTRICT_APP` 防墓碑杀推理任务。
+  - **`InstallerX-Revived`（实测 `26.09`）**：接管系统默认安装器，过渡动画设为 `"none"` 与全局关闭预测性返回保持统一。
+  - **`hyperOSNotImportant`（实测 `v0.6.1`）**：澎湃不重要通知智能收纳。
 - **输入法与日常冻结**：
-  - **`AppleInputForSogou`（`com.chiron.iosemoji`）**：搜狗输入法小米定制版果味皮肤、液态玻璃与 Emoji 适配；Android 17（`user` 构建）下若因包可见性隔离导致冷启动 `config provider: no cursor` 回退默认态，可打开一次模块主界面或在开机解锁后通过 `am broadcast -a com.chiron.iosemoji.action.CFG -p com.sohu.inputmethod.sogou.xiaomi` 同步 `chiron_config.xml` 键值。
+  - **`AppleInputForSogou`（`com.chiron.iosemoji` `v2.3.3`）**：搜狗输入法小米定制版果味皮肤、液态玻璃与 Emoji 适配；本模块 `v4.1.0` 已内置零常驻开机一次性同步（`IOSEMOJI_SYNC=1`），并在 WebUI 提供手动「同步」按钮（若软重启过 `com.android.systemui` 后输入法回退默认态，点一下同步即恢复）。
   - **`AnyDoor`**（传送门增强）与 **`Hail（雹）`**（Root/Shizuku 冻结低频重型应用）。
+
+### 4. Vector 模块标准作用域与全局一致性清单
+
+| 模块包名 | 推荐 Vector 作用域（User 0） |
+| --- | --- |
+| `com.kiminonawa.HyperLight` | `system`, `com.android.systemui`, `miui.systemui.plugin`, `com.miui.home`, `com.miui.aod`, `com.miui.miwallpaper`, `com.android.settings`, `com.miui.securitycenter` |
+| `io.github.hyperisland` | `com.android.systemui`, `com.android.settings`, `com.android.providers.downloads`, `com.milink.service`, `com.miui.screenrecorder`, `com.miui.screenshot`, `com.miui.securitycenter`, `com.xiaomi.xmsf`, `io.github.hyperisland` |
+| `com.takekazex.hypertweak` | `system`, `com.android.systemui`, `miui.systemui.plugin`, `com.miui.home`, `com.miui.aod`, `com.android.settings`, `com.android.camera`, `com.lbe.security.miui` |
+| `io.github.an8andex.hyperdigest` | `system`, `com.android.systemui`, `com.android.settings`, `com.miui.notification`, `io.github.an8andex.hyperdigest` |
+| `io.github.miyupyxh.liftarc` | `com.android.systemui` |
+| `io.github.mchipta.settingslayout` | `com.android.settings` |
+| `io.github.soulpursuit.notimportant` | `com.android.systemui`, `com.android.settings` |
+| `com.chiron.iosemoji` | `com.sohu.inputmethod.sogou.xiaomi` |
+
+- **三处统一关闭预测性返回手势（推荐）**：
+  1. 系统级：`settings put global enable_back_animation 0`
+  2. `HyperTweak`：`predictive_back_style=0`
+  3. `InstallerX-Revived`：动画设为 `"none"`
+- **墓碑保活白名单核对（`MILLET_NO_RESTRICT_APP`）**：
+  - 建议确保 `io.github.hyperisland` 与 `io.github.an8andex.hyperdigest`（及常驻音乐/辅助类 App）在 `settings get system MILLET_NO_RESTRICT_APP` 中，避免息屏后被 HyperOS 墓碑机制误冻。
 
 ---
 

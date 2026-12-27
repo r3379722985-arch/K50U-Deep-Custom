@@ -1,5 +1,5 @@
 #!/bin/sh
-# K50U 深度定制 v4.0.0 综合自检与脱敏红线回归测试
+# K50U 深度定制 v4.1.0 综合自检与脱敏红线回归测试
 set -u
 cd "$(dirname "$0")/.." || exit 1
 
@@ -40,35 +40,63 @@ else
 fi
 
 # 3. 开源脱敏红线校验（杜绝个人 Token / UUID / 私有包名 / 伪装属性泄露）
-for pat in "online_preset_client_token" "online_preset_client_id" "bf0ccd791d6c79d8" "3ee2dfdc-0468" "30e88023-1be7-4c99" "com\.deepseek\.harness" "STOCK_VB" "oh_my_keymint" "box_for_root" "hma_oss_zygisk"; do
+for pat in "online_preset_client_token" "online_preset_client_id" "bf0ccd791d6c79d8" "3ee2dfdc-0468" "30e88023-1be7-4c99" "com\.deepseek\.harness" "STOCK_VB" "oh_my_keymint" "box_for_root" "hma_oss_zygisk" "20-props-guard" "AQ\.Ab8"; do
   if grep -rnE "$pat" . --exclude-dir=.git --exclude-dir=.github --exclude-dir=tests; then
     err "脱敏红线命中敏感字段: $pat"
   fi
 done
 pass "开源脱敏红线扫描通过"
 
-# 4. 校验 HyperLight 预设 JSON 与 update.json 合法性
+# 4. 校验 HyperLight 预设 JSON 与 update.json / module.prop 版本一致性
 if command -v python3 >/dev/null 2>&1; then
   python3 - <<'PY' || fail=1
-import json, sys
+import json
 with open("presets/hyperlight-crystal-clear.json", "r", encoding="utf-8") as f:
     d = json.load(f)
 assert d.get("name") == "清透水晶", "preset name mismatch"
 assert isinstance(d.get("params"), dict) and len(d["params"]) == 51, f"expected 51 params, got {len(d.get('params', {}))}"
+comp = d.get("recommendedCompanionSettings", {})
+assert comp.get("gesture_line_material") == "none", "gesture_line_material companion setting missing"
 with open("update.json", "r", encoding="utf-8") as f:
     u = json.load(f)
 assert u.get("version") and u.get("zipUrl"), "update.json missing fields"
-print("✅ presets/hyperlight-crystal-clear.json (51 params) & update.json JSON 校验通过")
+mp = {}
+with open("module.prop", "r", encoding="utf-8") as f:
+    for line in f:
+        if "=" in line:
+            k, v = line.strip().split("=", 1)
+            mp[k] = v
+assert u["version"] == mp["version"], f"version mismatch: {u['version']} vs {mp['version']}"
+assert str(u["versionCode"]) == mp["versionCode"], f"versionCode mismatch: {u['versionCode']} vs {mp['versionCode']}"
+print("✅ presets/hyperlight-crystal-clear.json (51 params + companion) & update.json/module.prop 校验通过")
 PY
 fi
 
-# 5. deep_opt.sh 参数与 keep 幂等性测试
+# 5. deep_opt.sh v4.1.0 特性与幂等性测试
+if grep -q '^SurfaceFlinger:W$' scripts/deep_opt.sh; then
+  pass "deep_opt.sh 包含 SurfaceFlinger:W 降噪"
+else
+  err "deep_opt.sh 缺少 SurfaceFlinger:W 降噪"
+fi
+
+if grep -q 'sleep 25' scripts/deep_opt.sh && grep -q 'sleep 90' scripts/deep_opt.sh; then
+  pass "deep_opt.sh 包含二段式 Doze 补刀 (25s + 90s)"
+else
+  err "deep_opt.sh 缺少二段式 Doze 补刀"
+fi
+
 TMP=$(mktemp -d) || exit 1
 trap 'rm -rf "$TMP"' EXIT
 out=$(K50U_CONF_DIR="$TMP" sh scripts/deep_opt.sh apply_zram keep)
 case "$out" in
   OK:*) pass "deep_opt.sh apply_zram keep 返回正常" ;;
   *) err "deep_opt.sh apply_zram keep 异常: $out" ;;
+esac
+
+out_sync=$(IOSEMOJI_CFG_PATH="$TMP/nonexistent.xml" sh scripts/deep_opt.sh sync_iosemoji)
+case "$out_sync" in
+  SKIP:*) pass "deep_opt.sh sync_iosemoji 未安装时安全跳过" ;;
+  *) err "deep_opt.sh sync_iosemoji 未安装分支异常: $out_sync" ;;
 esac
 
 if K50U_CONF_DIR="$TMP" sh scripts/deep_opt.sh apply_zram invalid_val >/dev/null 2>&1; then

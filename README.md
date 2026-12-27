@@ -1,11 +1,11 @@
 # K50U 深度定制
 
 > 一套为 **Redmi K50 Ultra (`diting`) · HyperOS** 打造的开源一体式深度定制套件（KernelSU / APatch / Magisk 模块）。
-> 将 **纯 C11 事件驱动控充与 PI 恒温闭环**、**4GB LZ4 ZRAM 安全收敛**、**VM & UFS 3.1 调优**、**HyperOS `logd` 25 项精准降噪**、**零常驻开机一次性 Doze 白名单治理**、**全局 120Hz / 果味美学** 全部收束进一个毛玻璃 WebUI，并附带 **HyperLight「清透水晶」液态玻璃预设** 与 **完整生态复刻指南**。
+> 将 **纯 C11 事件驱动控充与 PI 恒温闭环**、**4GB LZ4 ZRAM 安全收敛**、**VM & UFS 3.1 调优**、**HyperOS `logd` 26 项精准降噪**、**零常驻二段式 Doze 白名单治理**、**AppleInputForSogou 开机一次性同步**、**全局 120Hz / 果味美学** 全部收束进一个毛玻璃 WebUI，并附带 **HyperLight「清透水晶」液态玻璃预设** 与 **完整生态复刻指南**。
 >
 > **100% 本地离线运行 · 默认零侵入 · 全开关可无损还原 · GitHub Actions 全自动编译与回归审计**
 
-![version](https://img.shields.io/badge/version-v4.0.0-blue)
+![version](https://img.shields.io/badge/version-v4.1.0-blue)
 ![platform](https://img.shields.io/badge/platform-KernelSU%20%7C%20APatch%20%7C%20Magisk-green)
 ![device](https://img.shields.io/badge/device-Redmi%20K50%20Ultra%20(diting)-orange)
 ![license](https://img.shields.io/badge/license-MIT-lightgrey)
@@ -16,17 +16,17 @@
 
 此前 K50U 的深度调校往往分散在五六个独立模块和零散脚本里（控充工具箱、独立 ZRAM 模块、`service.d` Doze 清理脚本、开机自愈任务、`logd` 降噪、视觉预设……），刷机换包后极难复现，还容易互相打架。
 
-**「K50U 深度定制 v4.0.0」** 将所有经过长期主力机实测验证的优化**统一收束为单一可刷入模块 + 配套预设仓库**：
+**「K50U 深度定制 v4.1.0」** 将所有经过长期主力机实测验证的优化**统一收束为单一可刷入模块 + 配套预设仓库**：
 
 ```mermaid
 flowchart LR
   UI["毛玻璃 WebUI / CLI"] --> TB["scripts/toolbox.sh"]
   TB --> CHG["C11 控充恒温守护 k50u_chgd<br/>(Netlink+inotify 拔线 0 轮询)"]
-  TB --> OPT["scripts/deep_opt.sh<br/>(ZRAM / VM+UFS / logd / Doze)"]
+  TB --> OPT["scripts/deep_opt.sh<br/>(ZRAM / VM+UFS / 26-Tag logd / 二段 Doze / 输入法同步)"]
   TB --> SYS["系统净化与果味美学<br/>(Hosts / 遥测 / 120Hz / 音效动画)"]
   PRE["presets/ 配套预设包"] --> HL["HyperLight 清透水晶 51 项 JSON"]
   PRE --> FR["Frosty 零冲突精简 3 开关"]
-  PRE --> LG["联动 HyperOS-iOS26-LiquidGlass"]
+  PRE --> LG["联动 HyperOS-iOS26-LiquidGlass & HyperIsland-iOS"]
 ```
 
 ---
@@ -44,25 +44,26 @@ flowchart LR
 - **防 OOM 安全校验**：在执行 `swapoff` 重设 ZRAM 前强制校验 `MemAvailable > swapUsed + 512 MB`，内存紧张时自动跳过防杀后台。
 - **VM & UFS 3.1 调优**：`swappiness=10`、`page-cluster=0`、`vfs_cache_pressure=80`、`watermark_scale_factor=30`、`min_free_kbytes=32768`、`dirty_ratio=15/5`，并动态遍历 UFS 块设备将 `read_ahead_kb` 收敛至 `128 KB`，降低小文件随机读放大。
 
-### 3. HyperOS `logd` 25 项刷屏精准降噪
-- 停用 `persist.logd.logpersistd.enable`，精准压制 25 个 HyperOS 与高通平台高频刷屏日志 Tag（如 `SchedBoost*`、`GreezeManager`、`AurogonFilterManager`、`hyos_spawner`、`OomAdjuster` 等）。
+### 3. HyperOS `logd` 26 项刷屏精准降噪
+- 停用 `persist.logd.logpersistd.enable`，精准压制 26 个 HyperOS 与高通平台高频刷屏日志 Tag（含 `SurfaceFlinger`、`SchedBoost*`、`GreezeManager`、`AurogonFilterManager`、`hyos_spawner`、`OomAdjuster` 等）。
 - **只降噪、不盲杀**：完整保留崩溃与致命错误日志，且不受 Frosty 避让限制，独立生效。
 
-### 4. 零常驻开机一次性 Doze 白名单治理
-- **0 后台常驻进程**：开机后派生一次性子任务，等待 `sys.boot_completed=1` → 等待 CE 加密存储解锁 → 延迟 25 秒避开 MIUI PowerKeeper 启动白名单同步 → 一次性将名单内已安装应用移出 `deviceidle whitelist` 并设为 `restricted` 待机桶，随即干净退出。
-- WebUI 内支持**可视化勾选治理名单**与随时一键补刀清理。
+### 4. 零常驻二段式 Doze 治理 & 输入法开机同步
+- **0 后台常驻进程（二段式 Doze 清理）**：开机后派生一次性子任务，等待 `sys.boot_completed=1` → 等待 CE 加密存储解锁 → **25 秒与 90 秒两轮补刀**（压制 MIUI PowerKeeper 开机晚回写）将名单内已安装应用移出 `deviceidle whitelist` 并设为 `restricted` 待机桶，随即干净退出。
+- **AppleInputForSogou 开机一次性同步（按需触发）**：若已安装 `com.chiron.iosemoji`，开机解锁且搜狗进程就绪后一次性广播 `chiron_config.xml` 配置键值，解决 Android 17 包可见性隔离导致的冷启动默认态回退；未安装该模块时零操作零开销。
+- WebUI 内支持**可视化勾选 Doze 治理名单**与随时一键补刀清理 / 手动触发输入法同步。
 
 ### 5. 深层省电、显示手感与果味美学
 - 关闭 MIUI 广告遥测组件、`upload_log_pref` 日志上传以及 Wi-Fi/BLE 常驻后台扫描；内置 Systemless 轻量去广告 Hosts（自动避让 `YH_hosts`）。
-- 锁定全局 120Hz（同步写入 `user_refresh_rate`、`secure miui_refresh_rate` 与 `is_smart_fps=0`）、`0.75x` 过渡动画阻尼、全机无损震动快照控制、TCP 低延迟调优。
+- 锁定全局 120Hz（同步写入 `system/secure user_refresh_rate`、`secure miui_refresh_rate`、`min/peak_refresh_rate` 与 `is_smart_fps=0`）、`0.75x` 过渡动画阻尼、全机无损震动快照控制、TCP 低延迟调优。
 - 可选白苹果进度条开机动画（非 `diting` 机型自动关闭防拉伸）、18 组 iOS 拟真系统音效（支持 WebUI 原声试听与小米充电音修复）、外挂 Emoji 与自定义音源槽位。
 - 内置 4 套一键场景档案：**💎 深度定制（主力推荐）** / 🌿 日常均衡 / 🔋 极致省电 / 🎮 游戏控充。
 
 ### 6. 配套视觉与生态预设 (`presets/` & `docs/`)
-- **`presets/hyperlight-crystal-clear.json`**：作者「紫夜」调校的 **HyperLight「清透水晶」** 51 项高通透无灰雾液态玻璃参数（纯净无 Token）。
+- **`presets/hyperlight-crystal-clear.json`**：作者「紫夜」调校的 **HyperLight「清透水晶」** 51 项高通透无灰雾液态玻璃参数 + 小横条/Dock 避坑配套建议（纯净无 Token）。
 - **`presets/frosty-recommended.prefs`**：与本模块零冲突的 Frosty 精简 3 开关黄金配置。
-- **视觉与灵动岛联动**：搭配同作者开源项目 [`HyperOS-iOS26-LiquidGlass`](https://github.com/r3379722985-arch/HyperOS-iOS26-LiquidGlass) 与 [`HyperIsland-iOS`](https://github.com/r3379722985-arch/HyperIsland-iOS) 获得完整液态玻璃与仿 iOS 灵动岛体验。
-- **整机复刻手册**：详见 [`docs/FULL_SETUP_GUIDE.md`](docs/FULL_SETUP_GUIDE.md)（含 KernelSU / Vector / HyperLight / HyperIsland-iOS / 本地 AI 通知摘要 / Work Profile 无报错降噪完整指南）。
+- **视觉与灵动岛联动**：搭配同作者开源项目 [`HyperOS-iOS26-LiquidGlass`](https://github.com/r3379722985-arch/HyperOS-iOS26-LiquidGlass) 与 [`HyperIsland-iOS`](https://github.com/r3379722985-arch/HyperIsland-iOS)（`v3.3.9-ios.7` 已修复 OS4 液态玻璃返回闪屏与暗色泛白）获得完整液态玻璃与仿 iOS 灵动岛体验。
+- **整机复刻手册**：详见 [`docs/FULL_SETUP_GUIDE.md`](docs/FULL_SETUP_GUIDE.md)（含 KernelSU / Vector / HyperLight / HyperIsland-iOS / HyperTweak / LiftArc / 本地 `Qwen3.5-2B-MNN` Vulkan AI 通知摘要 / Work Profile 无报错降噪完整指南）。
 
 ---
 
@@ -84,7 +85,7 @@ flowchart LR
 | 类别 | 生效参数 |
 | --- | --- |
 | 内存与存储 | `ZRAM_MODE=4g_lz4`（4GB LZ4 + `swappiness=10` + `page-cluster=0`）+ `VM_UFS_TUNE=1`（UFS 128KB） |
-| 降噪与省电 | `LOGD_NOISE_FILTER=1`（25 项精准降噪）+ `DOZE_CLEAN_ENABLE=1`（零常驻清理）+ `TELEMETRY_KILL=1` + `ADBLOCK_HOSTS=1` |
+| 降噪与省电 | `LOGD_NOISE_FILTER=1`（26 项精准降噪含 `SurfaceFlinger`）+ `DOZE_CLEAN_ENABLE=1`（25s+90s 二段零常驻清理）+ `IOSEMOJI_SYNC=1`（按需同步）+ `TELEMETRY_KILL=1` + `ADBLOCK_HOSTS=1` |
 | 控充与温控 | `THERMAL_GUARD=1`（42℃ 紧急保护）+ `THERMAL_TARGET_TEMP=38`（PI 锁温）+ `SLEEP_CHARGE_WIN=2300_0630` + `LOW_BAT_GUARD=1` |
 | 网络与手感 | `TCP_TUNE=1` + `REFRESH_MODE=120`（全局 120Hz）+ `ANIM_SCALE=0.75`（保留原有震动模式不动） |
 
@@ -99,8 +100,9 @@ su -c "sh $TB summary"                  # 一键状态总览
 su -c "sh $TB apply_profile deep_custom" # 一键套用「K50U 深度定制」全套方案
 su -c "sh $TB set_zram_mode 4g_lz4"     # ZRAM 切换：keep / 4g_lz4 / off
 su -c "sh $TB set_vm_ufs_tune 1"        # VM 平滑回收 + UFS 128KB 预读
-su -c "sh $TB set_logd_noise_filter 1"  # HyperOS logd 25 Tag 精准降噪
+su -c "sh $TB set_logd_noise_filter 1"  # HyperOS logd 26 Tag 精准降噪（含 SurfaceFlinger）
 su -c "sh $TB run_doze_clean"           # 立即执行一次 Doze 白名单清理
+su -c "sh $TB sync_iosemoji"            # 立即同步 AppleInputForSogou 配置（未安装自动跳过）
 su -c "sh $TB probe_charge"             # 充电底层节点探针
 su -c "sh $TB test_charge"              # 控充 3 秒无损实测
 su -c "sh $TB audit_system"             # 全机模块冲突与资产校验
@@ -147,7 +149,7 @@ K50U-Deep-Custom/
 
 - **自动避让 `Frosty`**：检测到 `Frosty` 启用时，自动避让重叠的 GMS Doze / 基础 Doze / workqueue 项；精准 25 Tag `logd` 降噪与控充/ZRAM 正常独立生效。
 - **自动避让 `YH_hosts`**：检测到 `YH_hosts` 启用时跳过内置 Hosts 挂载。
-- **平滑接管旧模块**：自动识别 `apple_k50u_toolbox`、`zram_tune`、`zz_bootfix`、`zz_doze_unwl` 等旧模块并支持在 WebUI 一键停用。
+- **平滑接管旧模块与独立脚本**：自动识别 `apple_k50u_toolbox`、`zram_tune`、`zz_bootfix`、`zz_doze_unwl` 与 `service.d/30-doze-clean.sh`、`service.d/40-iosemoji-sync.sh`，支持在 WebUI 一键停用与安全归档。
 - **无损卸载**：在管理器中卸载模块并重启，或 WebUI 点击「零侵入复位」，`uninstall.sh` 会自动还原充电节点、限流原值、VM/UFS、`logd`、刷新率、动画倍率、震动快照与禁用组件。
 
 ---

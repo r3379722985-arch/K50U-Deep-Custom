@@ -1,5 +1,24 @@
 # Changelog
 
+## v4.1.0 — 降噪/Doze 二段强化、输入法同步集成与 HyperOS 4 生态对齐 (2026-12-27)
+
+基于多日 HyperOS 4 主力机实测反馈，进一步收束零散优化脚本并同步最新视觉与 AI 生态方案：
+
+### 新增
+- **HyperOS `logd` 精准降噪升级至 26 项**：新增 `SurfaceFlinger:W`，消除 HyperOS 4 上 `SurfaceFlinger` 高频 debug/info 刷屏日志，继续完整保留崩溃日志。
+- **零常驻 Doze 清理升级为「二段式补刀」**：开机解锁后执行 **25s + 90s** 两轮清理（压制 MIUI PowerKeeper 晚回写白名单），两轮完成后立即退出（依然 0 常驻后台开销）。
+- **内置 `AppleInputForSogou` 开机一次性同步 (`IOSEMOJI_SYNC`)**：收束原独立 `40-iosemoji-sync.sh` 脚本为通用脱敏模块能力（WebUI 独立开关 + 一键「同步」按钮 + `toolbox.sh sync_iosemoji`），仅检测到 `com.chiron.iosemoji` 时触发，未安装自动跳过零开销，修复 Android 17 包可见性隔离导致的搜狗冷启动回退默认态问题。
+- **独立 `service.d` 脚本识别与安全归档**：冲突检测、`audit_system` 与一键停用现在会同时识别 `/data/adb/service.d/30-doze-clean.sh` 与 `40-iosemoji-sync.sh`，一键停用时安全归档至 `/data/adb/k50u_deep_custom/legacy_service_d_bak/` 而非粗暴删除。
+
+### 修复与优化
+- **全局 120Hz 双命名空间补全**：`apply_refresh` 同步写入 `secure user_refresh_rate`，对齐 HyperOS 4 `system`/`secure` 双表行为。
+- **预设与整机复刻手册全面升级**：
+  - `presets/hyperlight-crystal-clear.json` 保留 51 项核心液态玻璃参数，补充 `gesture_line_material="none"`、`rust_dock_enabled=false`、`enable_soft_glass_material=false` 等实测配套避坑项；
+  - `docs/FULL_SETUP_GUIDE.md` 全面更新至最新实测生态：`HyperIsland-iOS v3.3.9-ios.7`（OS4 液态玻璃防返闪与色偏修复、纯黑隐藏挖孔选型）、`HyperTweak v1.9.3-fix`、`LiftArc v1.0.26`、`HyperDigest v2.8.5`（本地 `Qwen3.5-2B-MNN` + `Vulkan` 按需推理）、`iLayoutSettings v1.2`、`hyperOSNotImportant v0.6.1`、`InstallerX-Revived 26.09`、`HyperRoundCorners v0.3.4`、Vector 标准作用域表、三处预测性返回统一关闭与 `MILLET_NO_RESTRICT_APP` 保活核对。
+- **CI 回归测试增强 (`tests/test_deep_opt.sh`)**：新增 `SurfaceFlinger:W`、二段 Doze (`25s + 90s`)、`sync_iosemoji` 未安装安全跳过、`module.prop`/`update.json` 版本号联动校验与更严格的脱敏红线规则。
+
+---
+
 ## v4.0.0 — 「K50U 深度定制」整合开源版 (2026-12-24)
 
 基于 `K50U-Toolbox v3.7.3` 全面重构与整合，将多套独立优化收束为单一开源模块与完整生态预设仓库：

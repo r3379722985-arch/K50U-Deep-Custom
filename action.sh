@@ -7,7 +7,7 @@ ACTION_MODE="lock"
 : "${ACTION_MODE:=lock}"
 
 echo "============================================"
-echo "  💎 K50U 深度定制 v4.0.0 · 快捷操作"
+echo "  💎 K50U 深度定制 v4.1.0 · 快捷操作"
 echo "============================================"
 case "$ACTION_MODE" in
   ram_boost)
