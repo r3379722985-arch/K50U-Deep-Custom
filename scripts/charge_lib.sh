@@ -3,7 +3,17 @@
 
 read_num() {
   _rn=""
-  [ -r "$1" ] && read -r _rn _ < "$1" 2>/dev/null
+  if [ -r "$1" ]; then
+    case "$1" in
+      /proc/*)
+        # Android mksh `read` issues 1-byte read() syscalls, which truncates /proc/sys/* (proc_dointvec) after 1 digit
+        _rn=$(cat "$1" 2>/dev/null)
+        set -- $_rn
+        _rn="$1" ;;
+      *)
+        read -r _rn _ < "$1" 2>/dev/null ;;
+    esac
+  fi
   case "$_rn" in
     ""|-|*[!0-9-]*|?*-*) echo "0" ;;
     -0*)

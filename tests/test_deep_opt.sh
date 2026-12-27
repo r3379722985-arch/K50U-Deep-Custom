@@ -1,5 +1,5 @@
 #!/bin/sh
-# K50U 深度定制 v4.1.0 综合自检与脱敏红线回归测试
+# K50U 深度定制 v4.1.1 综合自检与脱敏红线回归测试
 set -u
 cd "$(dirname "$0")/.." || exit 1
 
@@ -103,6 +103,19 @@ if K50U_CONF_DIR="$TMP" sh scripts/deep_opt.sh apply_zram invalid_val >/dev/null
   err "deep_opt.sh 未拒绝非法 ZRAM 参数"
 else
   pass "deep_opt.sh 正确拒绝非法 ZRAM 参数"
+fi
+
+# 6. Android mksh 32 位算术防溢出与 /proc/* 读取防截断回归
+if grep -q 'read_zram_mb()' scripts/toolbox.sh && ! grep -q '((.*zram.*1048576))' scripts/toolbox.sh && ! grep -q '((_zb / 1048576))' scripts/toolbox.sh; then
+  pass "toolbox.sh 已改用 read_zram_mb() (awk) 规避 mksh 32 位溢出"
+else
+  err "toolbox.sh 仍存在 mksh 32 位 ZRAM 除法溢出风险"
+fi
+
+if grep -q '/proc/\*)' scripts/charge_lib.sh; then
+  pass "charge_lib.sh read_num 已针对 /proc/* 做整缓冲读取防截断"
+else
+  err "charge_lib.sh read_num 缺少 /proc/* 防截断分支"
 fi
 
 if [ "$fail" -eq 0 ]; then

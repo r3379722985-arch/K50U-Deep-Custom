@@ -287,7 +287,7 @@ apply_charge_policy_now() {
 cmd_run_bootfix() {
   [ -f "$BOOTFIX_TASKS" ] || { echo "未找到开机自愈任务文件 ($BOOTFIX_TASKS)"; return 0; }
   ts=$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)
-  echo "[$ts] ===== v4.1.0 BootFix 开始 =====" >> "$BOOTFIX_LOG"
+  echo "[$ts] ===== v4.1.1 BootFix 开始 =====" >> "$BOOTFIX_LOG"
   tot=0; ok=0; err=0
   while IFS= read -r raw || [ -n "$raw" ]; do
     trimmed=$(printf '%s' "$raw" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
@@ -682,6 +682,11 @@ eval_health_dot() {
 
 json_escape() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\r\n' '  '; }
 safe_int() { _v=$(printf '%s' "$1" | tr -dc '0-9-'); case "$_v" in ''|'-'|?*-*) echo 0 ;; *) echo "$_v" ;; esac; }
+read_zram_mb() {
+  # Avoid 32-bit mksh $(( 4294967296 / 1048576 )) overflow to 0
+  _zb=$(read_num /sys/block/zram0/disksize)
+  awk -v b="${_zb:-0}" 'BEGIN {printf "%d", (b+0)/1048576}' 2>/dev/null || echo 0
+}
 
 cmd_status() {
   init_conf
@@ -723,8 +728,7 @@ cmd_status() {
   mem_total=$(awk '/^MemTotal:/ {printf "%d", $2/1024}' /proc/meminfo 2>/dev/null); : "${mem_total:=0}"
   mem_avail=$(awk '/^MemAvailable:/ {printf "%d", $2/1024}' /proc/meminfo 2>/dev/null); : "${mem_avail:=0}"
   zram_swaps=$(count_swaps)
-  zram_bytes=$(read_num /sys/block/zram0/disksize)
-  zram_size_mb=$((zram_bytes / 1048576))
+  zram_size_mb=$(read_zram_mb)
   zram_algo=$(grep -o '\[[^]]*\]' /sys/block/zram0/comp_algorithm 2>/dev/null | tr -d '[]')
   [ -z "$zram_algo" ] && zram_algo="none"
   vm_swappiness=$(read_num /proc/sys/vm/swappiness)
@@ -827,7 +831,7 @@ cmd_summary() {
   cap=$(read_num /sys/class/power_supply/battery/capacity)
   temp_c=$(awk -v t="$(read_num /sys/class/power_supply/battery/temp)" 'BEGIN {printf "%.1f", t/10}')
   ma=$(awk '/^MemAvailable:/ {printf "%d", $2/1024}' /proc/meminfo 2>/dev/null)
-  _zb=$(read_num /sys/block/zram0/disksize); _zmb=$((_zb / 1048576))
+  _zmb=$(read_zram_mb)
   _za=$(grep -o '\[[^]]*\]' /sys/block/zram0/comp_algorithm 2>/dev/null | tr -d '[]')
   echo "电量: ${cap}% ($(read_str /sys/class/power_supply/battery/status)) | 温度: ${temp_c}°C | 可用运存: ${ma} MB | ZRAM: ${_zmb}MB ${_za:-off}"
   echo "物理插线: $(is_cable_attached) | 硬件停充: $(is_charge_paused_hw) | 后端: ${CHARGE_BACKEND}->$(resolve_charge_backend "$CHARGE_BACKEND" limit)"
@@ -850,7 +854,7 @@ cmd_ram_boost() {
 cmd_ram_top() {
   echo "====== 物理内存大户 Top 12 (PSS) ======"
   awk '/^MemTotal:|^MemAvailable:|^MemFree:/ {printf "  %-14s %d MB\n", $1, $2/1024}' /proc/meminfo 2>/dev/null
-  _zb=$(read_num /sys/block/zram0/disksize); _zmb=$((_zb / 1048576))
+  _zmb=$(read_zram_mb)
   _za=$(grep -o '\[[^]]*\]' /sys/block/zram0/comp_algorithm 2>/dev/null | tr -d '[]')
   echo "  活跃 Swap: $(count_swaps) (ZRAM ${_zmb}MB ${_za:-off} | swappiness=$(read_num /proc/sys/vm/swappiness))"
   echo ""
@@ -1131,7 +1135,7 @@ cmd_wakelocks() {
 
 cmd_probe_charge() {
   init_conf
-  echo "=== 红米 K50U 充电底层探针 v4.1.0 ==="
+  echo "=== 红米 K50U 充电底层探针 v4.1.1 ==="
   echo "状态: $(read_str /sys/class/power_supply/battery/status) | 电量: $(read_num /sys/class/power_supply/battery/capacity)% | 电流: $(read_num /sys/class/power_supply/battery/current_now) uA"
   echo "物理插线=$(is_cable_attached) | 硬件停充=$(is_charge_paused_hw) | 可用后端: $(list_charge_backends) | 慢充节点: $(probe_slow_charge_node)"
   _mi_p=$(read_miui_chg_setting cb_always_charge_protect)
@@ -1190,8 +1194,8 @@ cmd_test_charge() {
 
 cmd_audit_system() {
   set -- $(count_ksu_modules)
-  echo "====== K50U 深度定制 · 全机审计 v4.1.0 (${2:-0}/${1:-0} 启用) ======"
-  _zb=$(read_num /sys/block/zram0/disksize); _zmb=$((_zb / 1048576))
+  echo "====== K50U 深度定制 · 全机审计 v4.1.1 (${2:-0}/${1:-0} 启用) ======"
+  _zmb=$(read_zram_mb)
   _za=$(grep -o '\[[^]]*\]' /sys/block/zram0/comp_algorithm 2>/dev/null | tr -d '[]')
   echo "系统: $(getprop ro.build.version.incremental) / Android $(getprop ro.build.version.release) | 视觉档位: $(getprop persist.sys.advanced_visual_release) | ZRAM: ${_zmb}MB (${_za:-off}) | UFS预读: $(read_num /sys/block/sda/queue/read_ahead_kb)KB"
   echo "守护: $(daemon_health_line)"
@@ -1205,10 +1209,10 @@ cmd_audit_system() {
   is_module_active "scene_swap_controller" && echo "  ⚠️ scene_swap_controller 仍启用（可能与 ZRAM 调优互搏，建议禁用）"
   is_module_active "mok" && echo "  ℹ️ mok 仍启用（如未做 GPU 降压建议禁用）"
   for lm in apple_k50u_toolbox zram_tune zz_bootfix zz_doze_unwl apple_ios_bootanim_k50u zz_bootanim; do
-    is_module_active "$lm" && echo "  ⚠️ $lm 仍启用（v4.1.0 已完整整合吸收，建议禁用防重复执行）"
+    is_module_active "$lm" && echo "  ⚠️ $lm 仍启用（v4.1.1 已完整整合吸收，建议禁用防重复执行）"
   done
   for lsvc in 30-doze-clean.sh 40-iosemoji-sync.sh; do
-    [ -f "/data/adb/service.d/$lsvc" ] && echo "  ⚠️ service.d/$lsvc 仍存在（v4.1.0 已完整整合吸收，建议归档停用防重复执行）"
+    [ -f "/data/adb/service.d/$lsvc" ] && echo "  ⚠️ service.d/$lsvc 仍存在（v4.1.1 已完整整合吸收，建议归档停用防重复执行）"
   done
   echo ""
   echo "【资产 MD5 / SELinux 校验】"
@@ -1235,7 +1239,7 @@ cmd_export_log() {
   out_file="${out_dir}/k50u_diag_${ts}.txt"
   latest_file="${out_dir}/k50u_diag_latest.txt"
   {
-    echo "=== K50U 深度定制 v4.1.0 全量诊断日志 ($(date 2>/dev/null)) ==="
+    echo "=== K50U 深度定制 v4.1.1 全量诊断日志 ($(date 2>/dev/null)) ==="
     echo ""; cmd_audit_system
     echo ""; cmd_hw_probe
     echo ""; cmd_probe_charge
@@ -1575,7 +1579,7 @@ case "$ACTION" in
         mv -f "/data/adb/service.d/$lsvc" "$CONF_DIR/legacy_service_d_bak/$lsvc" 2>/dev/null && dis="${dis} service.d/${lsvc}"
       fi
     done
-    [ -n "$dis" ] && echo "已停用/归档重复旧项:${dis}，重启后由 K50U 深度定制 v4.1.0 接管！" || echo "无重复启用的旧模块或脚本。" ;;
+    [ -n "$dis" ] && echo "已停用/归档重复旧项:${dis}，重启后由 K50U 深度定制 v4.1.1 接管！" || echo "无重复启用的旧模块或脚本。" ;;
   set_charge_backend)
     case "$ARG" in
       auto)

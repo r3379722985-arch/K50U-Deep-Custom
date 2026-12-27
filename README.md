@@ -5,7 +5,7 @@
 >
 > **100% 本地离线运行 · 默认零侵入 · 全开关可无损还原 · GitHub Actions 全自动编译与回归审计**
 
-![version](https://img.shields.io/badge/version-v4.1.0-blue)
+![version](https://img.shields.io/badge/version-v4.1.1-blue)
 ![platform](https://img.shields.io/badge/platform-KernelSU%20%7C%20APatch%20%7C%20Magisk-green)
 ![device](https://img.shields.io/badge/device-Redmi%20K50%20Ultra%20(diting)-orange)
 ![license](https://img.shields.io/badge/license-MIT-lightgrey)
@@ -16,7 +16,7 @@
 
 此前 K50U 的深度调校往往分散在五六个独立模块和零散脚本里（控充工具箱、独立 ZRAM 模块、`service.d` Doze 清理脚本、开机自愈任务、`logd` 降噪、视觉预设……），刷机换包后极难复现，还容易互相打架。
 
-**「K50U 深度定制 v4.1.0」** 将所有经过长期主力机实测验证的优化**统一收束为单一可刷入模块 + 配套预设仓库**：
+**「K50U 深度定制 v4.1.1」** 将所有经过长期主力机实测验证的优化**统一收束为单一可刷入模块 + 配套预设仓库**：
 
 ```mermaid
 flowchart LR

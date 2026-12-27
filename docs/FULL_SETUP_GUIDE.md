@@ -18,7 +18,7 @@
 
 ## 二、核心性能与续航调优（本模块）
 
-1. 刷入最新 Release 的 **`K50U_Deep_Custom_v4.1.0_release.zip`** 并重启。
+1. 刷入最新 Release 的 **`K50U_Deep_Custom_v4.1.1_release.zip`** 并重启。
 2. 如果之前装过旧版 `apple_k50u_toolbox`、`zram_tune` 或独立的 `service.d/30-doze-clean.sh`、`service.d/40-iosemoji-sync.sh`，进入 WebUI 后点击顶部黄色横幅的 **「一键停用」**（独立脚本会自动归档至 `/data/adb/k50u_deep_custom/legacy_service_d_bak/`），避免重复执行。
 3. 点击 WebUI 顶部的 **「💎 深度定制」** 一键应用全套主力机调校：
    - **ZRAM**：收敛为 **4GB LZ4** + `swappiness=10` + `page-cluster=0`（避免原厂大 ZRAM 反复压缩拖慢前台，同时留足后台与本地大模型运行缓冲）

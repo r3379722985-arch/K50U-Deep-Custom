@@ -1,4 +1,4 @@
-# Frosty v4.7 推荐精简配置（与「K50U 深度定制 v4.1.0」零冲突黄金搭配）
+# Frosty v4.7 推荐精简配置（与「K50U 深度定制 v4.1.1」零冲突黄金搭配）
 # 思路：只启用 Frosty 的 GMS 遥测/后台精简与自定义 App Doze，
 #       关闭其内核、RAM、模糊禁用、日志、深层省电等重叠项，避免与本模块互相打架。
 # 用法：在 Frosty WebUI 中照此勾选，或作为参考对比 /data/adb/modules/Frosty/config/user_prefs

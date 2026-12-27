@@ -1,5 +1,13 @@
 # Changelog
 
+## v4.1.1 — 修复 Android `mksh` 状态显示偏差 (2026-12-27)
+
+### 修复
+- **修复 4GB ZRAM 在 WebUI/审计中显示为 `0MB`**：Android `mksh` 的 `$(( ... ))` 为 32 位有符号整数，`4294967296`（`2^32`）直接相除会溢出归零；改为通过 `read_zram_mb()` 调用 `awk` 64 位浮点换算，精准显示 `4096 MB`（`4.0 GB`）。
+- **修复 `/proc/sys/vm/swappiness` 被截断为单数字（`10` 显示成 `1`）**：Android `mksh` 内建 `read` 按 1 字节系统调用读取 `/proc/sys/*`（`proc_dointvec`）会在首字节后直接 EOF；在 `charge_lib.sh` 的 `read_num()` 中对 `/proc/*` 改用整缓冲 `cat` 读取，同时保持 `/sys/*` 零 fork 快速读取。
+
+---
+
 ## v4.1.0 — 降噪/Doze 二段强化、输入法同步集成与 HyperOS 4 生态对齐 (2026-12-27)
 
 基于多日 HyperOS 4 主力机实测反馈，进一步收束零散优化脚本并同步最新视觉与 AI 生态方案：
