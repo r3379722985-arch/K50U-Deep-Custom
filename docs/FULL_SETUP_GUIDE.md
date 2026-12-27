@@ -58,10 +58,19 @@ DISABLE_BACKGROUND=1
 3. **全局背景模糊度**：推荐 `10`（可按个人喜好在 `0–30` 微调，追求高通透不发闷）。
 4. **锁屏通知中心一体**（可选）：若开启，建议同步将下拉背景模糊度调至 `15` 左右以保持通透层次。
 
-### 3. 输入法与交互增强（可选）
-- **AppleInputForSogou**：搜狗输入法苹果风格与 Emoji 适配；若在部分系统上出现重启配置不同步，可在输入法设置里确认自启动权限。
-- **AnyDoor**：跨应用快捷分享/传送门增强。
-- **Hail（雹）**：采用 Root / Shizuku 模式冻结低频重型应用（支付宝、网银、运营商 App、网盘等），比后台限制更彻底省电。
+### 3. 仿 iOS 灵动岛与实用 Vector 模块生态
+- **[`HyperIsland-iOS`](https://github.com/r3379722985-arch/HyperIsland-iOS)**（同作者开源分支，GPL-3.0）：
+  - 内置「纯黑灵动岛 / 液态玻璃」一键预设、`0~1.5` 平滑连续曲率圆角、双内容常驻岛（时间 + 自适应电量环）、热点岛（连接数 + 热点独立接口网速/流量，息屏 0 轮询）、纯净零遥测。
+  - 注意：卸载重装模块后需核对 `settings get system MILLET_NO_RESTRICT_APP` 保活白名单与 Vector 9 项标准作用域。
+- **控制中心、设置与相机交互增强**：
+  - `iLayoutSettings`（仿 iOS 设置首页卡片分组布局）、`LiftArc`（相机与控制细节解锁）、`HyperRoundCorners`（屏幕圆角曲线贴合）。
+- **本地 AI 通知摘要与安装器增强（仅主空间 User 0 启用）**：
+  - **`HyperDigest` + 本地 `Qwen3.5-2B-MNN`**：端侧离线通知 AI 摘要，推荐关闭常驻加载模型（`always_load_model=false`），按需推理不占常驻运存。
+  - **`InstallerX-Revived`**：接管系统默认安装器，若已全局关闭预测性返回手势（`predictive_back_gesture=0`），建议将其动画也设为 `"none"` 保持统一。
+  - **`hyperOSNotImportant`**：澎湃不重要通知智能收纳。
+- **输入法与日常冻结**：
+  - **`AppleInputForSogou`（`com.chiron.iosemoji`）**：搜狗输入法小米定制版果味皮肤、液态玻璃与 Emoji 适配；Android 17（`user` 构建）下若因包可见性隔离导致冷启动 `config provider: no cursor` 回退默认态，可打开一次模块主界面或在开机解锁后通过 `am broadcast -a com.chiron.iosemoji.action.CFG -p com.sohu.inputmethod.sogou.xiaomi` 同步 `chiron_config.xml` 键值。
+  - **`AnyDoor`**（传送门增强）与 **`Hail（雹）`**（Root/Shizuku 冻结低频重型应用）。
 
 ---
 
@@ -75,6 +84,19 @@ DISABLE_BACKGROUND=1
    - 在主用户（User 0）下用 MT 管理器等 Root 文件管理器访问工作空间（通常为 User 10）文件时，**不要打开 `/storage/emulated/10`**（受 Android FUSE 隔离限制，即使 Root 也会报空或 `Permission denied`）；
    - 请直接访问 **`/data/media/10/`**（例如 `/data/media/10/Download/`），复制到主用户的 **`/storage/emulated/0/Download/`** 即可被相册/文件管理即时索引；
    - 或者在 OwnDroid → `Work profile` → `Cross-profile intent filter` 中按需放行 `ACTION_SEND`（工作空间 → 个人空间），直接通过系统分享菜单导出。
+4. **Work Profile（User 10）双弹窗与后台崩溃降噪（强烈推荐）**：
+   - HyperOS 4 创建工作资料（User 10）后，部分系统组件会在双空间重复响应或因跨用户权限不足反复崩溃，可仅针对 `--user 10` 执行以下无损收敛（完全不影响主空间 User 0）：
+     ```sh
+     # 1. 解决收到短信时主空间与工作空间同时响两次通知
+     pm hide --user 10 com.android.mms
+
+     # 2. 解决插拔充电器 / 低电量时系统弹窗弹两次
+     pm disable --user 10 com.miui.powerkeeper/com.miui.powerkeeper.powerchecker.PowerSaveService
+
+     # 3. 消除 User 10 开机与后台循环崩溃耗电
+     pm disable-user --user 10 com.miui.powerinsight
+     pm disable --user 10 com.google.android.gms/com.google.android.gms.personalsafety.service.PSAService
+     ```
 
 ---
 

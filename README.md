@@ -61,8 +61,8 @@ flowchart LR
 ### 6. 配套视觉与生态预设 (`presets/` & `docs/`)
 - **`presets/hyperlight-crystal-clear.json`**：作者「紫夜」调校的 **HyperLight「清透水晶」** 51 项高通透无灰雾液态玻璃参数（纯净无 Token）。
 - **`presets/frosty-recommended.prefs`**：与本模块零冲突的 Frosty 精简 3 开关黄金配置。
-- **视觉联动**：搭配同作者开源图标/静态 RRO 项目 [`HyperOS-iOS26-LiquidGlass`](https://github.com/r3379722985-arch/HyperOS-iOS26-LiquidGlass) 获得完整液态玻璃视觉。
-- **整机复刻手册**：详见 [`docs/FULL_SETUP_GUIDE.md`](docs/FULL_SETUP_GUIDE.md)（含 KernelSU / Vector / HyperLight / Frosty / OwnDroid Work Profile 隔离完整指南）。
+- **视觉与灵动岛联动**：搭配同作者开源项目 [`HyperOS-iOS26-LiquidGlass`](https://github.com/r3379722985-arch/HyperOS-iOS26-LiquidGlass) 与 [`HyperIsland-iOS`](https://github.com/r3379722985-arch/HyperIsland-iOS) 获得完整液态玻璃与仿 iOS 灵动岛体验。
+- **整机复刻手册**：详见 [`docs/FULL_SETUP_GUIDE.md`](docs/FULL_SETUP_GUIDE.md)（含 KernelSU / Vector / HyperLight / HyperIsland-iOS / 本地 AI 通知摘要 / Work Profile 无报错降噪完整指南）。
 
 ---
 
