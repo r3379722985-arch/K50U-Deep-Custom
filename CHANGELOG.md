@@ -1,5 +1,16 @@
 # Changelog
 
+## v4.1.2 — HyperOS 4 120Hz 三大高频刷屏 Tag 精准降噪 (2026-12-28)
+
+### 新增与优化
+- **HyperOS `logd` 精准降噪升级至 29 项**：针对 HyperOS 4 主力机实测新增 3 个 120Hz 级高频日志风暴源（完整保留崩溃与致命错误日志）：
+  - `InputMethodService:F`：压制 HyperOS 4（Android 17）下搜狗输入法小米版在每次 `afterComputeInsets` 刷出 `ClassNotFoundException: com.miui.inputmethod.InputMethodBottomManager` 的万级异常堆栈风暴；
+  - `HWUI:W`：压制平滑圆角路径在 `SystemUI` 等系统进程中每 8ms 触发的 `DDRE Debug DrawPath: smoothCornerEnabled = true` 调试刷屏；
+  - `backgroundBlur:W`：压制 `SystemUI` 每帧触发的 `setMiViewMaterialType not update,0` 调试日志。
+- **整机生态手册同步**：更新 `docs/FULL_SETUP_GUIDE.md` 中 `HyperIsland-iOS v3.3.9-ios.9` 零模糊纯黑预设与 HWC `DEVICE` 硬件合成避坑说明。
+
+---
+
 ## v4.1.1 — 修复 Android `mksh` 状态显示偏差 (2026-12-27)
 
 ### 修复

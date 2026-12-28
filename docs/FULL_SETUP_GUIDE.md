@@ -18,12 +18,12 @@
 
 ## 二、核心性能与续航调优（本模块）
 
-1. 刷入最新 Release 的 **`K50U_Deep_Custom_v4.1.1_release.zip`** 并重启。
+1. 刷入最新 Release 的 **`K50U_Deep_Custom_v4.1.2_release.zip`** 并重启。
 2. 如果之前装过旧版 `apple_k50u_toolbox`、`zram_tune` 或独立的 `service.d/30-doze-clean.sh`、`service.d/40-iosemoji-sync.sh`，进入 WebUI 后点击顶部黄色横幅的 **「一键停用」**（独立脚本会自动归档至 `/data/adb/k50u_deep_custom/legacy_service_d_bak/`），避免重复执行。
 3. 点击 WebUI 顶部的 **「💎 深度定制」** 一键应用全套主力机调校：
    - **ZRAM**：收敛为 **4GB LZ4** + `swappiness=10` + `page-cluster=0`（避免原厂大 ZRAM 反复压缩拖慢前台，同时留足后台与本地大模型运行缓冲）
    - **VM / UFS 3.1**：`read_ahead_kb=128` + `vfs_cache_pressure=80` + 平滑脏页与水位线参数
-   - **`logd` 26 项精准降噪**：压制含 `SurfaceFlinger:W` 在内的 26 个高频刷屏系统 Tag，降低后台 I/O 唤醒，同时保留完整崩溃日志
+   - **`logd` 29 项精准降噪**：压制含 `SurfaceFlinger:W`、`HWUI:W`、`backgroundBlur:W`、`InputMethodService:F` 在内的 29 个高频刷屏系统 Tag，降低后台 I/O 唤醒，同时保留完整崩溃日志
    - **零常驻二段式 Doze 治理**：开机解锁后延迟 **25 秒 + 90 秒** 两轮补刀清理白名单高耗电应用并设 `restricted`（压制 PowerKeeper 晚回写），执行完自动退出，可在 WebUI「名单」中自由增删
    - **AppleInputForSogou 开机同步**：检测到安装 `com.chiron.iosemoji` 且搜狗进程就绪后一次性广播同步配置并退出，未安装则零开销跳过
    - **控充恒温**：C11 纯事件驱动守护，拔线 0 轮询；PI 38℃ 恒温闭环 + 23:00–06:30 睡眠慢充 + 42℃ 紧急停充 + 低电量 ≤20% 护航
@@ -61,9 +61,9 @@ DISABLE_BACKGROUND=1
 5. **锁屏通知中心一体**（可选）：若开启，建议同步将下拉背景模糊度调至 `15` 左右以保持通透层次；音量条优化开启（`volume_bar_optimize_enabled=true`）。
 
 ### 3. 仿 iOS 灵动岛与实用 Vector / KSU 模块生态
-- **[`HyperIsland-iOS`](https://github.com/r3379722985-arch/HyperIsland-iOS)（同作者开源分支，推荐 `v3.3.9-ios.7+`，GPL-3.0）**：
-  - **`v3.3.9-ios.7` 核心修复**：协调 HyperOS 4 `SoftGlassController` 与 `Os4LiquidGlassBackdrop` 的 `PassWindowBlur` 租约并延长过渡保持窗口至 `1500ms`，彻底根治返回手势/页面切换时灵动岛闪屏；修正液态玻璃着色器 Alpha 反预乘发白与背光双白边问题；内置预设默认关闭 Duo 双内容常驻岛（避免与左右状态栏时间和电量重复）。
-  - **日常外观选型建议**：OLED 挖孔屏日常推荐 **「纯黑 `#000000` + `subtle_light` 细微描边（`width=8, alpha=28`）」**（在浅色 App 顶栏下完美隐藏前置物理挖孔，最贴近原生 iOS 灵动岛）；喜欢玻璃质感可切「烟熏暗色液态玻璃」。
+- **[`HyperIsland-iOS`](https://github.com/r3379722985-arch/HyperIsland-iOS)（同作者开源分支，推荐 `v3.3.9-ios.9+`，GPL-3.0）**：
+  - **`v3.3.9-ios.9` 核心修复**：内置「纯黑灵动岛」预设改为原生零模糊材质 + 系统自适应描边，且底层自动拦截 `100%` 不透明高斯材质向 `SurfaceFlinger` 提交不可见 `blurRegions`，避免常驻岛迫使整屏 120Hz 应用退出低功耗 `DEVICE` 硬件合成、同时根治展开卡片方框白边；叠加 `ios.7–ios.8` 的 OS4 液态玻璃防返闪、共享息屏广播门控与 AI 摘要防重弹修复。
+  - **日常外观选型建议**：OLED 挖孔屏日常推荐内置 **「纯黑灵动岛（原生零模糊）」**（保持整屏 100% `DEVICE` 硬件合成最省电，且展开圆角零穿帮）；喜欢玻璃质感可切「烟熏暗色液态玻璃」。
   - **卸载重装必查**：重装后务必核对 `MILLET_NO_RESTRICT_APP` 墓碑保活白名单与下方 Vector 9 项标准作用域。
 - **系统细节与相机解锁 — `HyperTweak`（实测 `v1.9.3-fix`）**：
   - **相机解锁**：开启徕卡风格/水印（`leica`）、超清画质、全快门音、智能构图、内容凭证、自拍设置。

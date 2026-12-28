@@ -72,12 +72,14 @@ print("✅ presets/hyperlight-crystal-clear.json (51 params + companion) & updat
 PY
 fi
 
-# 5. deep_opt.sh v4.1.0 特性与幂等性测试
-if grep -q '^SurfaceFlinger:W$' scripts/deep_opt.sh; then
-  pass "deep_opt.sh 包含 SurfaceFlinger:W 降噪"
-else
-  err "deep_opt.sh 缺少 SurfaceFlinger:W 降噪"
-fi
+# 5. deep_opt.sh v4.1.2 特性与幂等性测试
+for _tag in '^SurfaceFlinger:W$' '^HWUI:W$' '^backgroundBlur:W$' '^InputMethodService:F$'; do
+  if grep -q "$_tag" scripts/deep_opt.sh; then
+    pass "deep_opt.sh 包含 ${_tag} 降噪"
+  else
+    err "deep_opt.sh 缺少 ${_tag} 降噪"
+  fi
+done
 
 if grep -q 'sleep 25' scripts/deep_opt.sh && grep -q 'sleep 90' scripts/deep_opt.sh; then
   pass "deep_opt.sh 包含二段式 Doze 补刀 (25s + 90s)"

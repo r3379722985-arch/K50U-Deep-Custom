@@ -10,7 +10,7 @@ DOZE_LOG="$CONF_DIR/doze_clean.log"
 ZRAM_DEV="/dev/block/zram0"
 TARGET_ZRAM_BYTES=4294967296
 
-# 26 个 HyperOS / 高通实测高频刷屏 Tag（仅降噪，完整保留崩溃与致命错误日志）
+# 29 个 HyperOS / 高通实测高频刷屏 Tag（仅降噪，完整保留崩溃与致命错误日志）
 NOISY_LOG_TAGS="
 stats_log:I
 ndroid.systemui:F
@@ -26,6 +26,9 @@ AlertCoordinator:W
 OomAdjuster:E
 MI-SF:W
 SurfaceFlinger:W
+HWUI:W
+backgroundBlur:W
+InputMethodService:F
 SchedBoostThread:W
 SchedBoostAffinity:W
 QcomSchedBoost:W

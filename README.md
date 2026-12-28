@@ -44,8 +44,8 @@ flowchart LR
 - **防 OOM 安全校验**：在执行 `swapoff` 重设 ZRAM 前强制校验 `MemAvailable > swapUsed + 512 MB`，内存紧张时自动跳过防杀后台。
 - **VM & UFS 3.1 调优**：`swappiness=10`、`page-cluster=0`、`vfs_cache_pressure=80`、`watermark_scale_factor=30`、`min_free_kbytes=32768`、`dirty_ratio=15/5`，并动态遍历 UFS 块设备将 `read_ahead_kb` 收敛至 `128 KB`，降低小文件随机读放大。
 
-### 3. HyperOS `logd` 26 项刷屏精准降噪
-- 停用 `persist.logd.logpersistd.enable`，精准压制 26 个 HyperOS 与高通平台高频刷屏日志 Tag（含 `SurfaceFlinger`、`SchedBoost*`、`GreezeManager`、`AurogonFilterManager`、`hyos_spawner`、`OomAdjuster` 等）。
+### 3. HyperOS `logd` 29 项刷屏精准降噪
+- 停用 `persist.logd.logpersistd.enable`，精准压制 29 个 HyperOS 与高通平台高频刷屏日志 Tag（含 `SurfaceFlinger`、`HWUI`、`backgroundBlur`、`InputMethodService`、`SchedBoost*`、`GreezeManager`、`AurogonFilterManager`、`hyos_spawner`、`OomAdjuster` 等）。
 - **只降噪、不盲杀**：完整保留崩溃与致命错误日志，且不受 Frosty 避让限制，独立生效。
 
 ### 4. 零常驻二段式 Doze 治理 & 输入法开机同步
@@ -62,7 +62,7 @@ flowchart LR
 ### 6. 配套视觉与生态预设 (`presets/` & `docs/`)
 - **`presets/hyperlight-crystal-clear.json`**：作者「紫夜」调校的 **HyperLight「清透水晶」** 51 项高通透无灰雾液态玻璃参数 + 小横条/Dock 避坑配套建议（纯净无 Token）。
 - **`presets/frosty-recommended.prefs`**：与本模块零冲突的 Frosty 精简 3 开关黄金配置。
-- **视觉与灵动岛联动**：搭配同作者开源项目 [`HyperOS-iOS26-LiquidGlass`](https://github.com/r3379722985-arch/HyperOS-iOS26-LiquidGlass) 与 [`HyperIsland-iOS`](https://github.com/r3379722985-arch/HyperIsland-iOS)（`v3.3.9-ios.7` 已修复 OS4 液态玻璃返回闪屏与暗色泛白）获得完整液态玻璃与仿 iOS 灵动岛体验。
+- **视觉与灵动岛联动**：搭配同作者开源项目 [`HyperOS-iOS26-LiquidGlass`](https://github.com/r3379722985-arch/HyperOS-iOS26-LiquidGlass) 与 [`HyperIsland-iOS`](https://github.com/r3379722985-arch/HyperIsland-iOS)（`v3.3.9-ios.9` 修复纯黑预设常驻 `blurRegions` 迫使整屏降级 GPU `CLIENT` 合成及展开方框白边问题）获得完整液态玻璃与仿 iOS 灵动岛体验。
 - **整机复刻手册**：详见 [`docs/FULL_SETUP_GUIDE.md`](docs/FULL_SETUP_GUIDE.md)（含 KernelSU / Vector / HyperLight / HyperIsland-iOS / HyperTweak / LiftArc / 本地 `Qwen3.5-2B-MNN` Vulkan AI 通知摘要 / Work Profile 无报错降噪完整指南）。
 
 ---
@@ -85,7 +85,7 @@ flowchart LR
 | 类别 | 生效参数 |
 | --- | --- |
 | 内存与存储 | `ZRAM_MODE=4g_lz4`（4GB LZ4 + `swappiness=10` + `page-cluster=0`）+ `VM_UFS_TUNE=1`（UFS 128KB） |
-| 降噪与省电 | `LOGD_NOISE_FILTER=1`（26 项精准降噪含 `SurfaceFlinger`）+ `DOZE_CLEAN_ENABLE=1`（25s+90s 二段零常驻清理）+ `IOSEMOJI_SYNC=1`（按需同步）+ `TELEMETRY_KILL=1` + `ADBLOCK_HOSTS=1` |
+| 降噪与省电 | `LOGD_NOISE_FILTER=1`（29 项精准降噪含 `SurfaceFlinger`/`HWUI`/`InputMethodService`）+ `DOZE_CLEAN_ENABLE=1`（25s+90s 二段零常驻清理）+ `IOSEMOJI_SYNC=1`（按需同步）+ `TELEMETRY_KILL=1` + `ADBLOCK_HOSTS=1` |
 | 控充与温控 | `THERMAL_GUARD=1`（42℃ 紧急保护）+ `THERMAL_TARGET_TEMP=38`（PI 锁温）+ `SLEEP_CHARGE_WIN=2300_0630` + `LOW_BAT_GUARD=1` |
 | 网络与手感 | `TCP_TUNE=1` + `REFRESH_MODE=120`（全局 120Hz）+ `ANIM_SCALE=0.75`（保留原有震动模式不动） |
 
@@ -100,7 +100,7 @@ su -c "sh $TB summary"                  # 一键状态总览
 su -c "sh $TB apply_profile deep_custom" # 一键套用「K50U 深度定制」全套方案
 su -c "sh $TB set_zram_mode 4g_lz4"     # ZRAM 切换：keep / 4g_lz4 / off
 su -c "sh $TB set_vm_ufs_tune 1"        # VM 平滑回收 + UFS 128KB 预读
-su -c "sh $TB set_logd_noise_filter 1"  # HyperOS logd 26 Tag 精准降噪（含 SurfaceFlinger）
+su -c "sh $TB set_logd_noise_filter 1"  # HyperOS logd 29 Tag 精准降噪（含 SurfaceFlinger/HWUI/InputMethodService）
 su -c "sh $TB run_doze_clean"           # 立即执行一次 Doze 白名单清理
 su -c "sh $TB sync_iosemoji"            # 立即同步 AppleInputForSogou 配置（未安装自动跳过）
 su -c "sh $TB probe_charge"             # 充电底层节点探针
